@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wisconsin Voting Assistant
 
-## Getting Started
+An AI-powered chatbot that answers Wisconsin residents' questions about voter registration, ID requirements, absentee voting, and polling locations.
 
-First, run the development server:
+## Setup
+
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+2. **Add your Anthropic API key**
+   ```bash
+   cp .env.local.example .env.local
+   # Then edit .env.local and add your key from https://console.anthropic.com
+   ```
+
+3. **Run locally**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000)
+
+## Deploy to Vercel
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install -g vercel
+vercel
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Add `ANTHROPIC_API_KEY` as an environment variable in your Vercel project settings.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+app/
+  api/
+    chat/
+      route.js      ← API route (server-side, holds system prompt + API key)
+  page.js           ← Chat UI component
+  page.module.css   ← Styles
+  layout.js         ← Fonts and metadata
+  globals.css       ← CSS reset
+```
 
-## Learn More
+## Key Design Decisions
 
-To learn more about Next.js, take a look at the following resources:
+- **System prompt lives server-side** (`route.js`) — the API key and knowledge base are never exposed to the client
+- **Stateless API** — full conversation history is sent with each request; no database needed for MVP
+- **Nonpartisan by design** — system prompt explicitly prohibits opinions on candidates, parties, or ballot measures
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Next Steps (V2)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [ ] Connect to Wisconsin Elections Commission API for live election dates
+- [ ] Add embeddable `<iframe>` / web component for politician websites
+- [ ] Add admin dashboard to customize the knowledge base per district
+- [ ] Email digest / newsletter output
