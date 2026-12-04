@@ -64,13 +64,16 @@ export async function POST(request) {
     }
 
     const response = await client.messages.create({
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-5-5",
       max_tokens: 1000,
+      thinking: { type: "adaptive" },
+      output_config: { effort: "low" },
       system: SYSTEM_PROMPT,
       messages,
     });
 
-    return Response.json({ reply: response.content[0].text });
+    const textBlock = response.content.find((block) => block.type === "text");
+    return Response.json({ reply: textBlock?.text ?? "" });
  } catch (error) {
     console.error("Chat API error:", error);
     return Response.json({ error: error.message }, { status: 500 });
