@@ -1,11 +1,11 @@
-import { DM_Sans, DM_Serif_Display } from "next/font/google";
+import { DM_Sans, Anton } from "next/font/google";
 import "./globals.css";
 
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" });
-const dmSerif = DM_Serif_Display({
+const anton = Anton({
   subsets: ["latin"],
   weight: "400",
-  variable: "--font-dm-serif",
+  variable: "--font-anton",
 });
 
 export const metadata = {
@@ -16,7 +16,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${dmSerif.variable}`}>
+    <html lang="en" className={`${dmSans.variable} ${anton.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -12,25 +12,60 @@ const SUGGESTIONS = [
   { label: "Free voter ID", q: "How do I get a free voter ID in Wisconsin?" },
 ];
 
-function detectSource(text) {
-  if (text.toLowerCase().includes("myvote")) return "myvote.wi.gov";
-  if (text.toLowerCase().includes("elections.wi")) return "elections.wi.gov";
-  if (text.toLowerCase().includes("dmv")) return "Wisconsin DMV";
-  if (text.toLowerCase().includes("clerk")) return "Municipal Clerk";
-  return "Wisconsin Elections Commission";
+const RESOURCES = [
+  { label: "MyVote Wisconsin", href: "https://myvote.wi.gov" },
+  { label: "WI Elections Commission", href: "https://elections.wi.gov" },
+  { label: "Register to Vote", href: "https://myvote.wi.gov/en-us/RegisterToVote" },
+  { label: "Absentee Ballot", href: "https://myvote.wi.gov/en-us/AbsenteeVoting" },
+];
+
+function PinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="white">
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+    </svg>
+  );
+}
+
+function ExternalIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <path d="M15 3h6v6" />
+      <path d="M10 14L21 3" />
+    </svg>
+  );
+}
+
+function WarningIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="8" x2="12" y2="13" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 12.5l2.5 2.5L16 9" />
+    </svg>
+  );
 }
 
 export default function Home() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(true);
-  const chatRef = useRef(null);
+  const resultsRef = useRef(null);
   const inputRef = useRef(null);
 
   useEffect(() => {
-    if (chatRef.current) {
-      chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    if (resultsRef.current) {
+      resultsRef.current.scrollTop = resultsRef.current.scrollHeight;
     }
   }, [messages, loading]);
 
@@ -39,7 +74,6 @@ export default function Home() {
     if (!userText || loading) return;
 
     setInput("");
-    setShowSuggestions(false);
 
     const newMessages = [...messages, { role: "user", content: userText }];
     setMessages(newMessages);
@@ -53,13 +87,17 @@ export default function Home() {
       });
 
       const data = await res.json();
-      const reply = data.reply || "Sorry, something went wrong. Please try again.";
+      const reply =
+        data.reply || "Sorry, something went wrong. Please try again or visit myvote.wi.gov directly.";
 
       setMessages([...newMessages, { role: "assistant", content: reply }]);
     } catch {
       setMessages([
         ...newMessages,
-        { role: "assistant", content: "Connection error. Please try again." },
+        {
+          role: "assistant",
+          content: "Connection error. Please try again or visit myvote.wi.gov directly.",
+        },
       ]);
     }
 
@@ -67,103 +105,127 @@ export default function Home() {
     inputRef.current?.focus();
   }
 
+  const exchanges = [];
+  for (let i = 0; i < messages.length; i += 2) {
+    exchanges.push({ question: messages[i], answer: messages[i + 1] });
+  }
+
   return (
-    <main className={styles.main}>
-      <div className={styles.container}>
-        <header className={styles.header}>
-          <div className={styles.badge}>
-            <svg viewBox="0 0 24 24" fill="white" width="20" height="20">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
-            </svg>
-          </div>
-          <div>
-            <h1 className={styles.title}>Wisconsin Voting Assistant</h1>
-            <p className={styles.subtitle}>
-              <span className={styles.dot} />
-              Powered by AI · Wisconsin Elections Commission data
-            </p>
-          </div>
-        </header>
+    <div className={styles.page}>
+      <div className={styles.flagBar}>
+        <span />
+        <span />
+        <span />
+      </div>
 
-        <div className={styles.chatWindow} ref={chatRef}>
-          <div className={styles.botMsg}>
-            <span className={styles.msgLabel}>Assistant</span>
-            <div className={styles.botBubble}>
-              Hi! I can answer your questions about voting in Wisconsin — registration, ID
-              requirements, absentee ballots, polling locations, and more. What would you like
-              to know?
-            </div>
-          </div>
+      <aside className={styles.sidebar}>
+        <div className={styles.badge}>
+          <PinIcon />
+        </div>
+        <h1 className={styles.sidebarTitle}>Wisconsin Voting Assistant</h1>
+        <p className={styles.sidebarSubtitle}>
+          Your nonpartisan guide to voting in the Badger State.
+        </p>
 
-          {messages.map((msg, i) => (
-            <div key={i} className={msg.role === "user" ? styles.userMsg : styles.botMsg}>
-              <span className={styles.msgLabel}>
-                {msg.role === "user" ? "You" : "Assistant"}
-              </span>
-              <div className={msg.role === "user" ? styles.userBubble : styles.botBubble}>
-                {msg.content}
+        <div className={styles.resources}>
+          <span className={styles.resourcesLabel}>Official Resources</span>
+          {RESOURCES.map((r) => (
+            <a
+              key={r.label}
+              href={r.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.resourceLink}
+            >
+              <ExternalIcon />
+              {r.label}
+            </a>
+          ))}
+        </div>
+
+        <p className={styles.sidebarFooter}>
+          Built to increase civic engagement in Wisconsin. Nonpartisan and free.
+        </p>
+      </aside>
+
+      <main className={styles.content}>
+        <h1 className={styles.contentTitle}>Voter Information Center</h1>
+        <p className={styles.contentSubtitle}>
+          Ask any question about voting, registration, or elections in Wisconsin.
+        </p>
+
+        <div className={styles.warning}>
+          <WarningIcon />
+          <span>
+            This assistant is powered by AI and may make mistakes. Always verify important
+            information at{" "}
+            <a href="https://myvote.wi.gov" target="_blank" rel="noopener noreferrer">
+              myvote.wi.gov
+            </a>{" "}
+            or{" "}
+            <a href="https://elections.wi.gov" target="_blank" rel="noopener noreferrer">
+              elections.wi.gov
+            </a>
+            .
+          </span>
+        </div>
+
+        <div className={styles.results} ref={resultsRef}>
+          {exchanges.map((ex, i) => (
+            <div key={i} className={styles.card}>
+              <div className={styles.cardHeader}>
+                <span className={styles.checkIcon}>
+                  <CheckIcon />
+                </span>
+                <span className={styles.cardQuestion}>{ex.question.content}</span>
               </div>
-              {msg.role === "assistant" && (
-                <span className={styles.sourceTag}>{detectSource(msg.content)}</span>
-              )}
+              {ex.answer ? (
+                <p className={styles.cardAnswer}>{ex.answer.content}</p>
+              ) : loading && i === exchanges.length - 1 ? (
+                <div className={styles.typing}>
+                  <span className={styles.typingDot} />
+                  <span className={styles.typingDot} />
+                  <span className={styles.typingDot} />
+                </div>
+              ) : null}
             </div>
           ))}
 
-          {loading && (
-            <div className={styles.botMsg}>
-              <span className={styles.msgLabel}>Assistant</span>
-              <div className={styles.typing}>
-                <span className={styles.typingDot} />
-                <span className={styles.typingDot} />
-                <span className={styles.typingDot} />
-              </div>
+          {messages.length === 0 && (
+            <div className={styles.suggestions}>
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s.label}
+                  className={styles.suggestionBtn}
+                  onClick={() => sendMessage(s.q)}
+                >
+                  {s.label}
+                </button>
+              ))}
             </div>
           )}
         </div>
-
-        {showSuggestions && (
-          <div className={styles.suggestions}>
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s.label}
-                className={styles.suggestionBtn}
-                onClick={() => sendMessage(s.q)}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        )}
 
         <div className={styles.inputRow}>
           <input
             ref={inputRef}
             type="text"
             className={styles.input}
-            placeholder="Ask anything about voting in Wisconsin..."
+            placeholder="Ask about voting in Wisconsin..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && sendMessage()}
             disabled={loading}
           />
           <button
-            className={styles.sendBtn}
+            className={styles.submitBtn}
             onClick={() => sendMessage()}
             disabled={loading || !input.trim()}
           >
-            <svg viewBox="0 0 24 24" fill="white" width="16" height="16">
-              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
-            </svg>
+            Submit
           </button>
         </div>
-
-        <p className={styles.footerNote}>
-          Information sourced from Wisconsin Elections Commission · Always verify at{" "}
-          <a href="https://myvote.wi.gov" target="_blank" rel="noopener noreferrer">
-            myvote.wi.gov
-          </a>
-        </p>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
