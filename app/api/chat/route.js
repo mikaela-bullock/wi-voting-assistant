@@ -2,6 +2,32 @@ import Anthropic from "@anthropic-ai/sdk";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.replace(/"/g, '') });
 
+// Per-IP sliding-window rate limit. In-memory, so it resets on cold start and
+// isn't shared across serverless instances — good enough to stop a basic
+// loop from running up the API bill, not a hard guarantee.
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 10;
+const rateLimitMap = new Map();
+
+function isRateLimited(ip) {
+  const now = Date.now();
+
+  if (rateLimitMap.size > 5000) {
+    for (const [key, entry] of rateLimitMap) {
+      if (now - entry.windowStart > RATE_LIMIT_WINDOW_MS) rateLimitMap.delete(key);
+    }
+  }
+
+  const entry = rateLimitMap.get(ip);
+  if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
+    rateLimitMap.set(ip, { count: 1, windowStart: now });
+    return false;
+  }
+
+  entry.count += 1;
+  return entry.count > RATE_LIMIT_MAX_REQUESTS;
+}
+
 const SYSTEM_PROMPT = `You are a Wisconsin Voting Assistant. You ONLY answer questions about voting in Wisconsin. You are helpful, accurate, and strictly nonpartisan. Never express opinions about candidates, parties, or political issues.
 
 KNOWLEDGE BASE:
@@ -57,6 +83,15 @@ RULES:
 
 export async function POST(request) {
   try {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+
+    if (isRateLimited(ip)) {
+      return Response.json(
+        { error: "Too many requests. Please wait a minute and try again." },
+        { status: 429 }
+      );
+    }
+
     const { messages } = await request.json();
 
     if (!messages || !Array.isArray(messages)) {

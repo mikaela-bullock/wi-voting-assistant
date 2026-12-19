@@ -88,7 +88,9 @@ export default function Home() {
 
       const data = await res.json();
       const reply =
-        data.reply || "Sorry, something went wrong. Please try again or visit myvote.wi.gov directly.";
+        data.reply ||
+        (res.status === 429 ? data.error : null) ||
+        "Sorry, something went wrong. Please try again or visit myvote.wi.gov directly.";
 
       setMessages([...newMessages, { role: "assistant", content: reply }]);
     } catch {
